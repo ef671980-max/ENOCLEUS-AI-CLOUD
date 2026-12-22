@@ -1,0 +1,757 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080B12">
+
+<title>ENOCLEUS AI CLOUD</title>
+
+<meta name="description" content="ENOCLEUS AI CLOUD - Your Intelligence. Your Cloud. Your Future.">
+
+<style>
+:root {
+  --bg: #080B12;
+  --panel: #101725;
+  --panel2: #151F30;
+  --blue: #258BFF;
+  --blue2: #0066FF;
+  --text: #F4F7FC;
+  --muted: #8794A8;
+  --border: rgba(255,255,255,.09);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Inter, Arial, sans-serif;
+  min-height: 100vh;
+}
+
+button, input, textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.app {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+  width: 260px;
+  background: #0C111C;
+  border-right: 1px solid var(--border);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 8px 28px;
+}
+
+.logo {
+  width: 43px;
+  height: 43px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #168BFF, #0044CC);
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 900;
+  box-shadow: 0 0 25px #167bff44;
+}
+
+.brand-name {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: .4px;
+}
+
+.brand-name span {
+  color: var(--blue);
+}
+
+.brand small {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+  letter-spacing: 1.5px;
+}
+
+.new-chat {
+  background: linear-gradient(135deg, #168BFF, #0759D8);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  padding: 13px;
+  font-weight: 700;
+  margin-bottom: 28px;
+  text-align: left;
+  transition: .2s;
+}
+
+.new-chat:hover {
+  filter: brightness(1.15);
+}
+
+.section-label {
+  color: #66748A;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  padding: 0 10px;
+  margin-bottom: 12px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  color: #AAB7CA;
+  border-radius: 9px;
+  margin-bottom: 5px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: .2s;
+}
+
+.nav-item:hover,
+.nav-item.active {
+  color: white;
+  background: #172A43;
+}
+
+.nav-item.active {
+  border-left: 3px solid var(--blue);
+}
+
+.nav-icon {
+  font-size: 17px;
+  width: 20px;
+  text-align: center;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+}
+
+.user-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 5px;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #163E6E;
+  color: #75B8FF;
+  font-weight: 800;
+}
+
+.user-info {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.user-info small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 4px;
+}
+
+/* MAIN */
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: 70px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.topbar h2 {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.status {
+  color: #36D99A;
+  font-size: 11px;
+  background: #12352D;
+  padding: 6px 10px;
+  border-radius: 20px;
+}
+
+.topbar-right {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.icon-button {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  color: white;
+  border-radius: 9px;
+  width: 38px;
+  height: 38px;
+  font-size: 17px;
+}
+
+.menu-button {
+  display: none;
+}
+
+/* CHAT AREA */
+
+.chat-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 45px 20px 25px;
+}
+
+.welcome {
+  text-align: center;
+  margin: auto 0 35px;
+  max-width: 650px;
+}
+
+.welcome-logo {
+  width: 75px;
+  height: 75px;
+  border-radius: 23px;
+  margin: 0 auto 23px;
+  display: grid;
+  place-items: center;
+  font-size: 35px;
+  font-weight: 900;
+  background: linear-gradient(135deg, #168BFF, #003DAD);
+  box-shadow: 0 0 55px #087bff35;
+}
+
+.welcome h1 {
+  font-size: clamp(25px, 5vw, 38px);
+  font-weight: 800;
+  margin-bottom: 12px;
+  letter-spacing: -.8px;
+}
+
+.welcome h1 span {
+  color: var(--blue);
+}
+
+.welcome p {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 650px;
+  margin-bottom: 30px;
+}
+
+.suggestion {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  color: white;
+  text-align: left;
+  transition: .2s;
+}
+
+.suggestion:hover {
+  border-color: var(--blue);
+  background: #12213A;
+}
+
+.suggestion strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 7px;
+}
+
+.suggestion small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 760px) {
+  .sidebar {
+    position: fixed;
+    left: -270px;
+    top: 0;
+    bottom: 0;
+    z-index: 20;
+    transition: .25s;
+  }
+
+  .sidebar.open {
+    left: 0;
+  }
+
+  .menu-button {
+    display: block;
+  }
+
+  .topbar {
+    padding: 0 14px;
+  }
+
+  .chat-area {
+    padding: 35px 14px 20px;
+  }
+
+  .suggestions {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+  <aside class="sidebar" id="sidebar">
+
+    <div class="brand">
+      <div class="logo">E</div>
+      <div>
+        <div class="brand-name">ENOCLEUS <span>AI</span></div>
+        <small>INTELLIGENCE CLOUD</small>
+      </div>
+    </div>
+
+    <button class="new-chat" onclick="newChat()">
+      ＋ Nova conversa
+    </button>
+
+    <div class="section-label">WORKSPACE</div>
+
+    <nav>
+      <div class="nav-item active" onclick="showSection('chat')">
+        <span class="nav-icon">✦</span>
+        AI Chat
+      </div>
+
+      <div class="nav-item" onclick="showSection('studio')">
+        <span class="nav-icon">✎</span>
+        AI Studio
+      </div>
+
+      <div class="nav-item" onclick="showSection('knowledge')">
+        <span class="nav-icon">▤</span>
+        AI Knowledge
+      </div>
+
+      <div class="nav-item" onclick="showSection('code')">
+        <span class="nav-icon">⌘</span>
+        AI Code
+      </div>
+    </nav>
+
+    <div class="section-label" style="margin-top:28px">
+      PERSONAL
+    </div>
+
+    <div class="nav-item" onclick="showSection('history')">
+      <span class="nav-icon">◷</span>
+      Histórico
+    </div>
+
+    <div class="nav-item" onclick="showSection('settings')">
+      <span class="nav-icon">⚙</span>
+      Definições
+    </div>
+
+    <div class="sidebar-bottom">
+      <div class="user-profile">
+        <div class="avatar">E</div>
+        <div class="user-info">
+          ENOCLEUS USER
+          <small>Free Account</small>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+</div>
+</body>
+</html>
+
+<!-- ENOCLEUS AI CLOUD - PARTE 2/3 -->
+
+<div class="main">
+
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="icon-button menu-button" onclick="toggleMenu()">☰</button>
+      <h2 id="pageTitle">AI Chat</h2>
+      <span class="status">● Online</span>
+    </div>
+
+    <div class="topbar-right">
+      <button class="icon-button" onclick="showSection('settings')">⚙</button>
+      <div class="avatar">E</div>
+    </div>
+  </header>
+
+  <main class="chat-area">
+
+    <section class="welcome" id="welcome">
+      <div class="welcome-logo">E</div>
+      <h1>Welcome to <span>ENOCLEUS</span></h1>
+      <p>
+        Your Intelligence. Your Cloud. Your Future.<br>
+        O teu espaço de inteligência artificial começa aqui.
+      </p>
+    </section>
+
+    <section class="suggestions" id="suggestions">
+
+      <button class="suggestion" onclick="useSuggestion('Explica-me como funciona a inteligência artificial.')">
+        <strong>✦ Aprender algo novo</strong>
+        <small>Explora conceitos e descobre novas ideias.</small>
+      </button>
+
+      <button class="suggestion" onclick="useSuggestion('Ajuda-me a criar um projeto tecnológico.')">
+        <strong>⚡ Criar um projeto</strong>
+        <small>Transforma ideias em projetos concretos.</small>
+      </button>
+
+      <button class="suggestion" onclick="useSuggestion('Ajuda-me a programar uma aplicação.')">
+        <strong>⌘ Programação</strong>
+        <small>Desenvolve código e resolve problemas.</small>
+      </button>
+
+      <button class="suggestion" onclick="useSuggestion('Escreve um plano criativo para uma ideia inovadora.')">
+        <strong>✎ Criatividade</strong>
+        <small>Cria textos, planos e conteúdos.</small>
+      </button>
+
+    </section>
+
+    <section id="messages" style="
+      width:100%;
+      max-width:750px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+      margin-bottom:20px;
+    "></section>
+
+    <section class="composer" style="
+      width:100%;
+      max-width:750px;
+      margin-top:auto;
+    ">
+
+      <div style="
+        background:#101725;
+        border:1px solid rgba(255,255,255,.12);
+        border-radius:16px;
+        padding:12px;
+      ">
+
+        <textarea
+          id="prompt"
+          rows="2"
+          placeholder="Pergunta alguma coisa ao ENOCLEUS AI..."
+          style="
+            width:100%;
+            background:transparent;
+            color:white;
+            border:none;
+            outline:none;
+            resize:none;
+            font-size:14px;
+            padding:8px;
+          "
+        ></textarea>
+
+        <div style="
+          display:flex;
+          align-items:center;
+          justify-content:space-between;
+          margin-top:8px;
+        ">
+
+          <small style="color:#718096;font-size:10px">
+            ENOCLEUS AI CLOUD
+          </small>
+
+          <button onclick="sendMessage()" style="
+            background:#168BFF;
+            color:white;
+            border:none;
+            border-radius:10px;
+            padding:11px 19px;
+            font-weight:700;
+          ">
+            Enviar ↑
+          </button>
+
+        </div>
+      </div>
+
+      <p style="
+        text-align:center;
+        color:#65748A;
+        font-size:10px;
+        margin-top:12px;
+      ">
+        A inteligência artificial pode cometer erros.
+      </p>
+
+    </section>
+
+  </main>
+
+</div>
+
+<!-- FIM DA PARTE 2 -->
+
+<!-- ENOCLEUS AI CLOUD - PARTE 3/3 -->
+
+<style>
+.message {
+  max-width:90%;
+  padding:14px 16px;
+  border-radius:13px;
+  font-size:13px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+
+.message.user {
+  align-self:flex-end;
+  background:#123D70;
+}
+
+.message.ai {
+  align-self:flex-start;
+  background:#141E2D;
+  border:1px solid rgba(255,255,255,.07);
+}
+
+.message-label {
+  color:#5BAAFF;
+  font-size:10px;
+  font-weight:bold;
+  margin-bottom:7px;
+}
+
+#overlay {
+  display:none;
+  position:fixed;
+  inset:0;
+  background:#0009;
+  z-index:15;
+}
+
+#overlay.active {
+  display:block;
+}
+</style>
+
+<div id="overlay" onclick="toggleMenu()"></div>
+
+<script>
+const messages = document.getElementById("messages");
+const promptInput = document.getElementById("prompt");
+const welcome = document.getElementById("welcome");
+const suggestions = document.getElementById("suggestions");
+
+let conversationHistory = [];
+
+function toggleMenu() {
+  document.getElementById("sidebar").classList.toggle("open");
+  document.getElementById("overlay").classList.toggle("active");
+}
+
+function closeMenu() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("overlay").classList.remove("active");
+}
+
+function newChat() {
+  messages.innerHTML = "";
+  conversationHistory = [];
+
+  welcome.style.display = "block";
+  suggestions.style.display = "grid";
+
+  promptInput.value = "";
+
+  showSection("chat");
+  closeMenu();
+}
+
+function useSuggestion(text) {
+  promptInput.value = text;
+  sendMessage();
+}
+
+function addMessage(type, text) {
+  const box = document.createElement("div");
+  box.className = "message " + type;
+
+  const label = document.createElement("div");
+  label.className = "message-label";
+  label.textContent = type === "user" ? "TU" : "ENOCLEUS AI";
+
+  const content = document.createElement("div");
+  content.textContent = text;
+
+  box.appendChild(label);
+  box.appendChild(content);
+  messages.appendChild(box);
+
+  box.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+function sendMessage() {
+  const text = promptInput.value.trim();
+
+  if (!text) return;
+
+  welcome.style.display = "none";
+  suggestions.style.display = "none";
+
+  addMessage("user", text);
+
+  conversationHistory.push({
+    role:"user",
+    content:text
+  });
+
+  promptInput.value = "";
+
+  addMessage(
+    "ai",
+    "O ENOCLEUS AI CLOUD está preparado para receber a tua mensagem. O motor de inteligência artificial ainda não está ligado. Estamos a preparar essa integração."
+  );
+}
+
+promptInput.addEventListener("keydown", function(event) {
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    sendMessage();
+  }
+});
+
+function showSection(section) {
+  const titles = {
+    chat:"AI Chat",
+    studio:"AI Studio",
+    knowledge:"AI Knowledge",
+    code:"AI Code",
+    history:"Histórico",
+    settings:"Definições"
+  };
+
+  document.getElementById("pageTitle").textContent =
+    titles[section] || "ENOCLEUS AI";
+
+  document.querySelectorAll(".nav-item").forEach(item => {
+    item.classList.remove("active");
+  });
+
+  const active = {
+    chat:0,
+    studio:1,
+    knowledge:2,
+    code:3,
+    history:4,
+    settings:5
+  };
+
+  const items = document.querySelectorAll(".nav-item");
+
+  if (active[section] !== undefined) {
+    items[active[section]].classList.add("active");
+  }
+
+  if (section !== "chat") {
+    welcome.style.display = "none";
+    suggestions.style.display = "none";
+
+    messages.innerHTML = "";
+
+    const descriptions = {
+      studio:"O teu espaço de criação de conteúdos e ideias será desenvolvido nesta área.",
+      knowledge:"Aqui poderás trabalhar com documentos e conhecimento.",
+      code:"O teu assistente de programação será desenvolvido aqui.",
+      history:"O histórico completo das tuas conversas será desenvolvido aqui.",
+      settings:"As configurações da tua conta e da plataforma serão desenvolvidas aqui."
+    };
+
+    addMessage("ai", descriptions[section] || "Área em desenvolvimento.");
+  } else {
+    newChat();
+  }
+
+  closeMenu();
+}
+
+console.log("ENOCLEUS AI CLOUD iniciado.");
+</script>
+
+</body>
+</html>
+<!-- FIM DA PARTE 3 -->
+
