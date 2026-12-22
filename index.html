@@ -125,6 +125,10 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
   background:#12352D;padding:6px 10px;
   border-radius:20px;
 }
+.status.error{
+  color:var(--red);
+  background:#3a1820;
+}
 .topbar-right{display:flex;gap:12px;align-items:center}
 .icon-button{
   border:1px solid var(--border);
@@ -192,6 +196,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
   color:#5BAAFF;font-size:10px;
   font-weight:bold;margin-bottom:7px;
 }
+.message.typing{opacity:.7}
 .composer{width:100%;max-width:750px;margin-top:auto}
 .composer-box{
   background:var(--panel);
@@ -200,8 +205,9 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
 }
 .composer textarea{
   width:100%;background:transparent;color:white;
-  border:none;outline:none;resize:none;
+  border:none;outline:none;resize:vertical;
   font-size:14px;padding:8px;min-height:55px;
+  max-height:220px;
 }
 .composer textarea::placeholder{color:#718096}
 .composer-actions{
@@ -275,6 +281,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
   border:0;border-radius:9px;background:var(--blue);
   color:white;font-weight:700;
 }
+.auth-submit:disabled{opacity:.55;cursor:wait}
 .auth-switch{
   margin-top:17px;text-align:center;
   color:var(--muted);font-size:12px;
@@ -307,6 +314,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
 </style>
 </head>
 <body>
+
 <div class="app">
 
 <aside class="sidebar" id="sidebar">
@@ -357,6 +365,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
 </aside>
 
 <div id="overlay"></div>
+
 <main class="main">
 
   <header class="topbar">
@@ -414,7 +423,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
           <button class="send-button" id="sendButton" onclick="sendMessage()" disabled>Enviar ↑</button>
         </div>
       </div>
-      <p class="disclaimer">A inteligência artificial pode cometer erros. Motor de IA ainda não ligado.</p>
+      <p class="disclaimer" id="disclaimer">ENOCLEUS AI utiliza inteligência artificial. As respostas podem conter erros.</p>
     </section>
 
   </section>
@@ -460,18 +469,12 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{
 
 <script>
 const SUPABASE_URL = "https://lxixbnpwyvmqzkdbnskk.supabase.co";
-const SUPABASE_KEY = "sb_publishable_VhReQayuYsU9Woz5kYrOaA_7PoJsBZu";
+const SUPABASE_ANON_KEY = "sb_publishable_VhReQayuYsU9Woz5kYrOaA_7PoJsBZu";
 
 const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
-  SUPABASE_KEY
+  SUPABASE_ANON_KEY
 );
-
-const messages = document.getElementById("messages");
-const promptInput = document.getElementById("prompt");
-const welcome = document.getElementById("welcome");
-const suggestions = document.getElementById("suggestions");
-const overlay = document.getElementById("overlay");
 
 let currentUser = null;
 let currentConversationId = null;
@@ -479,198 +482,121 @@ let conversationHistory = [];
 let authMode = "login";
 let sending = false;
 
+const promptInput = document.getElementById("prompt");
+const messages = document.getElementById("messages");
+const welcome = document.getElementById("welcome");
+const suggestions = document.getElementById("suggestions");
+
 function showAuthMessage(message, error = false) {
   const element = document.getElementById("authMessage");
   element.textContent = message;
-  element.className = error ? "auth-message error" : "auth-message";
+  element.classList.toggle("error", error);
 }
 
 function toggleAuthMode() {
   authMode = authMode === "login" ? "register" : "login";
 
-  const registering = authMode === "register";
-
   document.getElementById("authTitle").textContent =
-    registering ? "Criar uma conta" : "Entrar na tua conta";
-
-  document.getElementById("authHelp").textContent =
-    registering
-      ? "Cria uma conta Supabase para utilizar o ENOCLEUS AI CLOUD."
-      : "Utiliza o mesmo email e a mesma palavra-passe da tua conta TUBY MUSIC.";
+    authMode === "login" ? "Entrar na tua conta" : "Criar uma conta";
 
   document.getElementById("authSubmit").textContent =
-    registering ? "Criar conta" : "Entrar";
+    authMode === "login" ? "Entrar" : "Criar conta";
 
   document.getElementById("authSwitchText").textContent =
-    registering ? "Já tens uma conta?" : "Ainda não tens conta?";
+    authMode === "login" ? "Ainda não tens conta?" : "Já tens uma conta?";
 
   document.getElementById("authSwitchButton").textContent =
-    registering ? "Entrar" : "Criar conta";
+    authMode === "login" ? "Criar conta" : "Entrar";
 
   document.getElementById("nameField").style.display =
-    registering ? "block" : "none";
-
-  document.getElementById("authPassword").autocomplete =
-    registering ? "new-password" : "current-password";
+    authMode === "register" ? "block" : "none";
 
   showAuthMessage("");
 }
 
-document.getElementById("authForm").addEventListener("submit", async function(event) {
+function traduzirErro(error) {
+  const message = error?.message || "";
+
+  if (message.includes("Invalid login credentials"))
+    return "Email ou palavra-passe incorretos.";
+
+  if (message.includes("Email not confirmed"))
+    return "Confirma o teu email antes de entrar.";
+
+  if (message.includes("User already registered"))
+    return "Este email já tem uma conta.";
+
+  if (message.includes("Password should be"))
+    return "A palavra-passe não cumpre os requisitos.";
+
+  return message || "Ocorreu um erro. Tenta novamente.";
+}
+
+document.getElementById("authForm").addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const email = document.getElementById("authEmail").value.trim();
   const password = document.getElementById("authPassword").value;
   const name = document.getElementById("authName").value.trim();
-
   const submit = document.getElementById("authSubmit");
+
   submit.disabled = true;
-  submit.textContent = "A processar...";
-  showAuthMessage("");
+  showAuthMessage("A processar...");
 
   try {
     if (authMode === "login") {
-      const { data, error } = await supabaseClient.auth.signInWithPassword({
+      const { error } = await supabaseClient.auth.signInWithPassword({
         email,
         password
       });
 
       if (error) throw error;
 
-      if (data.user) {
-        await startApp(data.user);
-      }
-
     } else {
       const { data, error } = await supabaseClient.auth.signUp({
         email,
         password,
         options: {
-          data: {
-            display_name: name || "ENOCLEUS USER"
-          }
+          data: { display_name: name || "ENOCLEUS USER" }
         }
       });
 
       if (error) throw error;
 
-      if (data.session && data.user) {
-        await startApp(data.user);
-      } else {
+      if (!data.session) {
         showAuthMessage(
-          "Conta criada! Verifica o teu email para confirmar o registo e depois inicia sessão."
+          "Conta criada! Verifica o teu email para confirmar o registo."
         );
       }
     }
-
-  } catch(error) {
-    console.error(error);
-    showAuthMessage(
-      traduzirErro(error.message),
-      true
-    );
+  } catch (error) {
+    showAuthMessage(traduzirErro(error), true);
   } finally {
     submit.disabled = false;
-    submit.textContent =
-      authMode === "login" ? "Entrar" : "Criar conta";
   }
 });
 
-function traduzirErro(message) {
-  const msg = (message || "").toLowerCase();
-
-  if (msg.includes("invalid login credentials")) {
-    return "Email ou palavra-passe incorretos.";
-  }
-
-  if (msg.includes("email not confirmed")) {
-    return "Confirma primeiro o teu email.";
-  }
-
-  if (msg.includes("user already registered")) {
-    return "Esta conta já existe. Experimenta entrar.";
-  }
-
-  if (msg.includes("password")) {
-    return "Verifica a palavra-passe. Deve ter pelo menos 6 caracteres.";
-  }
-
-  if (msg.includes("rate limit")) {
-    return "Muitas tentativas. Aguarda um pouco e tenta novamente.";
-  }
-
-  return message || "Ocorreu um erro. Tenta novamente.";
-}
-
-async function startApp(user) {
-  if (!user) return;
-
-  currentUser = user;
-
-  document.getElementById("authScreen").style.display = "none";
-
-  const email = user.email || "Utilizador";
-  const displayName =
-    user.user_metadata?.display_name ||
-    email.split("@")[0];
-
-  document.getElementById("sidebarUser").textContent = displayName;
-  document.getElementById("sidebarEmail").textContent = email;
-
-  document.getElementById("sidebarAvatar").textContent =
-    displayName.charAt(0).toUpperCase();
-
-  document.getElementById("topAvatar").textContent =
-    displayName.charAt(0).toUpperCase();
-
-  document.getElementById("connectionStatus").textContent =
-    "● Supabase ligado";
-
-  promptInput.disabled = false;
-  document.getElementById("sendButton").disabled = false;
-
-  try {
-    await criarPerfil();
-    await carregarConversas();
-  } catch(error) {
-    console.error("Erro ao preparar conta:", error);
-    alert("A conta iniciou, mas houve um problema ao carregar os dados.");
-  }
-}
-
 async function criarPerfil() {
+  if (!currentUser) return;
+
   const { error } = await supabaseClient
     .from("enocleus_profiles")
     .upsert({
       user_id: currentUser.id,
+      email: currentUser.email,
       display_name:
-        currentUser.user_metadata?.display_name ||
-        currentUser.email?.split("@")[0] ||
-        "ENOCLEUS USER"
-    }, {
-      onConflict: "user_id"
-    });
+        currentUser.user_metadata?.display_name || "ENOCLEUS USER"
+    }, { onConflict: "user_id" });
 
-  if (error) throw error;
-
-  const { error: settingsError } = await supabaseClient
-    .from("enocleus_settings")
-    .upsert({
-      user_id: currentUser.id,
-      language: "pt",
-      theme: "dark"
-    }, {
-      onConflict: "user_id",
-      ignoreDuplicates: true
-    });
-
-  if (settingsError) throw settingsError;
+  if (error) console.error("Erro ao criar perfil:", error);
 }
 
 async function carregarConversas() {
+  if (!currentUser) return [];
+
   const { data, error } = await supabaseClient
     .from("enocleus_conversations")
-    .select("id,title,created_at,updated_at")
+    .select("*")
     .eq("user_id", currentUser.id)
     .order("updated_at", { ascending: false });
 
@@ -680,13 +606,11 @@ async function carregarConversas() {
 }
 
 async function criarConversa(firstMessage) {
-  const title = firstMessage.slice(0, 55) || "Nova conversa";
-
   const { data, error } = await supabaseClient
     .from("enocleus_conversations")
     .insert({
       user_id: currentUser.id,
-      title: title
+      title: firstMessage.slice(0, 60)
     })
     .select()
     .single();
@@ -694,13 +618,11 @@ async function criarConversa(firstMessage) {
   if (error) throw error;
 
   currentConversationId = data.id;
-  return data.id;
+  return data;
 }
 
 async function guardarMensagem(role, content) {
-  if (!currentConversationId) {
-    throw new Error("Não existe uma conversa ativa.");
-  }
+  if (!currentConversationId || !currentUser) return;
 
   const { error } = await supabaseClient
     .from("enocleus_messages")
@@ -715,28 +637,26 @@ async function guardarMensagem(role, content) {
 
   await supabaseClient
     .from("enocleus_conversations")
-    .update({
-      updated_at: new Date().toISOString()
-    })
+    .update({ updated_at: new Date().toISOString() })
     .eq("id", currentConversationId)
     .eq("user_id", currentUser.id);
 }
 
 function toggleMenu() {
   document.getElementById("sidebar").classList.toggle("open");
-  overlay.classList.toggle("active");
+  document.getElementById("overlay").classList.toggle("active");
 }
 
 function closeMenu() {
   document.getElementById("sidebar").classList.remove("open");
-  overlay.classList.remove("active");
+  document.getElementById("overlay").classList.remove("active");
 }
 
-overlay.addEventListener("click", closeMenu);
+document.getElementById("overlay").addEventListener("click", closeMenu);
 
 function addMessage(type, text) {
-  const box = document.createElement("div");
-  box.className = "message " + type;
+  const element = document.createElement("div");
+  element.className = "message " + type;
 
   const label = document.createElement("div");
   label.className = "message-label";
@@ -745,29 +665,29 @@ function addMessage(type, text) {
   const content = document.createElement("div");
   content.textContent = text;
 
-  box.appendChild(label);
-  box.appendChild(content);
-  messages.appendChild(box);
+  element.appendChild(label);
+  element.appendChild(content);
+  messages.appendChild(element);
 
-  box.scrollIntoView({
-    behavior: "smooth",
-    block: "nearest"
-  });
+  element.scrollIntoView({ behavior: "smooth", block: "end" });
+
+  return element;
 }
 
 function limparChat() {
   messages.innerHTML = "";
   conversationHistory = [];
   currentConversationId = null;
+
   welcome.style.display = "block";
   suggestions.style.display = "grid";
-  promptInput.value = "";
 }
 
 function newChat() {
   limparChat();
-  showSection("chat", false);
+  showSection("chat");
   closeMenu();
+  promptInput.focus();
 }
 
 async function sendMessage() {
@@ -776,13 +696,21 @@ async function sendMessage() {
   if (!text || !currentUser || sending) return;
 
   sending = true;
-  document.getElementById("sendButton").disabled = true;
+
+  const sendButton = document.getElementById("sendButton");
+  const status = document.getElementById("connectionStatus");
+
+  sendButton.disabled = true;
+  status.textContent = "● A pensar...";
+  status.classList.remove("error");
 
   welcome.style.display = "none";
   suggestions.style.display = "none";
 
   addMessage("user", text);
   promptInput.value = "";
+
+  const previousHistory = conversationHistory.slice();
 
   conversationHistory.push({
     role: "user",
@@ -796,30 +724,46 @@ async function sendMessage() {
 
     await guardarMensagem("user", text);
 
-    const response =
-      "Olá! Sou a interface do ENOCLEUS AI CLOUD. " +
-      "A ligação à tua conta e o armazenamento na nuvem já estão preparados. " +
-      "O motor de inteligência artificial ainda está em desenvolvimento.";
+    const { data, error } = await supabaseClient.functions.invoke(
+      "enocleus-ai",
+      {
+        body: {
+          message: text,
+          history: previousHistory,
+          language: "auto"
+        }
+      }
+    );
 
-    addMessage("ai", response);
+    if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    if (!data?.reply) throw new Error("A IA não devolveu uma resposta.");
+
+    addMessage("ai", data.reply);
 
     conversationHistory.push({
       role: "assistant",
-      content: response
+      content: data.reply
     });
 
-    await guardarMensagem("assistant", response);
+    await guardarMensagem("assistant", data.reply);
 
-  } catch(error) {
-    console.error("Erro ao guardar conversa:", error);
+    status.textContent = "● Gemini ligado";
+
+  } catch (error) {
+    console.error("Erro na IA:", error);
+
+    status.textContent = "● Erro na IA";
+    status.classList.add("error");
 
     addMessage(
       "ai",
-      "Não consegui guardar esta mensagem na nuvem. Verifica a ligação e tenta novamente."
+      "Não consegui obter uma resposta neste momento. Verifica a ligação e tenta novamente. A tua mensagem foi mantida no histórico desta conversa."
     );
+
   } finally {
     sending = false;
-    document.getElementById("sendButton").disabled = false;
+    sendButton.disabled = false;
   }
 }
 
@@ -828,7 +772,7 @@ function useSuggestion(text) {
   sendMessage();
 }
 
-promptInput.addEventListener("keydown", function(event) {
+promptInput.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.shiftKey) {
     event.preventDefault();
     sendMessage();
@@ -836,38 +780,23 @@ promptInput.addEventListener("keydown", function(event) {
 });
 
 async function openHistory() {
-  messages.innerHTML = "";
-  welcome.style.display = "none";
-  suggestions.style.display = "none";
+  showSection("history");
 
-  const area = document.createElement("div");
-  area.className = "page-content";
-
-  const heading = document.createElement("h3");
-  heading.textContent = "Conversas guardadas na nuvem";
-  heading.style.marginBottom = "20px";
-  area.appendChild(heading);
-
-  const loading = document.createElement("p");
-  loading.textContent = "A carregar conversas...";
-  loading.style.color = "#8794A8";
-  area.appendChild(loading);
-
-  messages.appendChild(area);
+  const container = document.getElementById("pageContent");
+  container.innerHTML = "<p style='color:#8794A8'>A carregar histórico...</p>";
 
   try {
     const conversations = await carregarConversas();
-    loading.remove();
 
-    if (conversations.length === 0) {
-      const empty = document.createElement("p");
-      empty.textContent = "Ainda não existem conversas guardadas.";
-      empty.style.color = "#8794A8";
-      area.appendChild(empty);
+    container.innerHTML = "";
+
+    if (!conversations.length) {
+      container.innerHTML =
+        "<div class='tool-card'><h3>Sem conversas</h3><p>As tuas conversas aparecerão aqui.</p></div>";
       return;
     }
 
-    conversations.forEach(conversation => {
+    conversations.forEach((conversation) => {
       const button = document.createElement("button");
       button.className = "history-item";
 
@@ -876,22 +805,18 @@ async function openHistory() {
 
       const date = document.createElement("small");
       date.textContent = new Date(
-        conversation.updated_at
-      ).toLocaleString("pt-PT");
+        conversation.updated_at || conversation.created_at
+      ).toLocaleString();
 
-      button.appendChild(title);
-      button.appendChild(date);
+      button.append(title, date);
+      button.addEventListener("click", () => loadConversation(conversation.id));
 
-      button.onclick = function() {
-        loadConversation(conversation.id);
-      };
-
-      area.appendChild(button);
+      container.appendChild(button);
     });
 
-  } catch(error) {
+  } catch (error) {
     console.error(error);
-    loading.textContent = "Não foi possível carregar o histórico.";
+    container.textContent = "Não foi possível carregar o histórico.";
   }
 }
 
@@ -899,7 +824,7 @@ async function loadConversation(id) {
   try {
     const { data, error } = await supabaseClient
       .from("enocleus_messages")
-      .select("role,content,created_at")
+      .select("*")
       .eq("conversation_id", id)
       .eq("user_id", currentUser.id)
       .order("created_at", { ascending: true });
@@ -907,116 +832,128 @@ async function loadConversation(id) {
     if (error) throw error;
 
     currentConversationId = id;
-    conversationHistory = data || [];
+    conversationHistory = [];
 
     messages.innerHTML = "";
     welcome.style.display = "none";
     suggestions.style.display = "none";
 
-    conversationHistory.forEach(item => {
-      addMessage(
-        item.role === "user" ? "user" : "ai",
-        item.content
-      );
+    (data || []).forEach((message) => {
+      addMessage(message.role === "user" ? "user" : "ai", message.content);
+
+      conversationHistory.push({
+        role: message.role,
+        content: message.content
+      });
     });
 
-    document.getElementById("pageTitle").textContent = "AI Chat";
+    showSection("chat");
     closeMenu();
 
-  } catch(error) {
-    console.error(error);
+  } catch (error) {
+    console.error("Erro ao abrir conversa:", error);
     alert("Não foi possível abrir esta conversa.");
   }
 }
+function showSection(section) {
+  const title = document.getElementById("pageTitle");
+  const container = document.getElementById("pageContent");
+  const chatArea = document.querySelector(".chat-area");
 
-function showSection(section, close = true) {
-  const titles = {
-    chat: "AI Chat",
-    studio: "AI Studio",
-    knowledge: "AI Knowledge",
-    code: "AI Code",
-    history: "Histórico",
-    settings: "Definições"
-  };
-
-  document.getElementById("pageTitle").textContent =
-    titles[section] || "ENOCLEUS AI";
-
-  const items = document.querySelectorAll(".nav-item");
-  items.forEach(item => item.classList.remove("active"));
-
-  const indexes = {
-    chat: 0,
-    studio: 1,
-    knowledge: 2,
-    code: 3,
-    history: 4,
-    settings: 5
-  };
-
-  if (indexes[section] !== undefined) {
-    items[indexes[section]].classList.add("active");
-  }
+  document.querySelectorAll(".nav-item").forEach(item => {
+    item.classList.remove("active");
+  });
 
   if (section === "chat") {
-    limparChat();
-
-  } else if (section === "history") {
-    openHistory();
-
-  } else {
-    messages.innerHTML = "";
-    welcome.style.display = "none";
-    suggestions.style.display = "none";
-
-    const descriptions = {
-      studio: "O teu espaço de criação de textos e conteúdos inteligentes será desenvolvido aqui.",
-      knowledge: "Aqui poderás carregar documentos e consultar informações através da IA.",
-      code: "Aqui terás ferramentas de programação e assistência para desenvolver software.",
-      settings: "Aqui poderás gerir a tua conta e as configurações da plataforma."
-    };
-
-    const card = document.createElement("div");
-    card.className = "tool-card";
-
-    const title = document.createElement("h3");
-    title.textContent = titles[section];
-
-    const description = document.createElement("p");
-    description.textContent = descriptions[section];
-
-    const status = document.createElement("p");
-    status.textContent = "Módulo em desenvolvimento.";
-    status.style.color = "#258BFF";
-    status.style.marginTop = "14px";
-
-    card.appendChild(title);
-    card.appendChild(description);
-    card.appendChild(status);
-
-    if (section === "settings") {
-      const email = document.createElement("p");
-      email.textContent = "Conta: " + (currentUser?.email || "");
-      email.style.marginTop = "15px";
-      card.appendChild(email);
-
-      const button = document.createElement("button");
-      button.className = "logout-button";
-      button.textContent = "Terminar sessão";
-      button.onclick = logout;
-      card.appendChild(button);
-    }
-
-    const area = document.createElement("div");
-    area.className = "page-content";
-    area.appendChild(card);
-    messages.appendChild(area);
+    title.textContent = "AI Chat";
+    chatArea.style.display = "flex";
+    if (container) container.remove();
+    closeMenu();
+    return;
   }
 
-  if (close) closeMenu();
+  chatArea.style.display = "none";
+
+  let page = document.getElementById("pageContent");
+
+  if (!page) {
+    page = document.createElement("div");
+    page.id = "pageContent";
+    page.className = "page-content";
+    document.querySelector(".main").appendChild(page);
+  }
+
+  if (section === "history") {
+    openHistory();
+    return;
+  }
+
+  const pages = {
+    studio: {
+      title: "AI Studio",
+      content: `
+        <div class="tool-card">
+          <h3>✦ ENOCLEUS AI Studio</h3>
+          <p>Espaço criativo para desenvolver ideias, conteúdos e projetos com inteligência artificial.</p>
+        </div>
+        <div class="tool-card">
+          <h3>Criação inteligente</h3>
+          <p>Envia uma mensagem ao AI Chat para começar a criar.</p>
+        </div>`
+    },
+    knowledge: {
+      title: "AI Knowledge",
+      content: `
+        <div class="tool-card">
+          <h3>▤ ENOCLEUS Knowledge</h3>
+          <p>O teu espaço para explorar conhecimento, aprender conceitos e esclarecer dúvidas.</p>
+        </div>`
+    },
+    code: {
+      title: "AI Code",
+      content: `
+        <div class="tool-card">
+          <h3>⌘ ENOCLEUS AI Code</h3>
+          <p>Assistente para programação, análise de código e resolução de problemas.</p>
+        </div>`
+    },
+    settings: {
+      title: "Definições",
+      content: `
+        <div class="tool-card">
+          <h3>⚙ Conta</h3>
+          <p id="settingsEmail"></p>
+        </div>
+        <div class="tool-card">
+          <h3>Inteligência artificial</h3>
+          <p>Motor de IA: Gemini 2.5 Flash</p>
+          <p>Idioma: deteção automática</p>
+          <p>Armazenamento: Supabase Cloud</p>
+        </div>
+        <div class="tool-card">
+          <h3>Sobre</h3>
+          <p>ENOCLEUS AI CLOUD</p>
+          <p>Your Intelligence. Your Cloud. Your Future.</p>
+        </div>`
+    }
+  };
+
+  const pageData = pages[section] || pages.chat;
+  title.textContent = pageData.title;
+  page.innerHTML = pageData.content;
+
+  if (section === "settings") {
+    document.getElementById("settingsEmail").textContent =
+      currentUser?.email || "Conta não identificada";
+  }
+
+  closeMenu();
 }
 
 async function logout() {
+  const confirmed = confirm("Queres terminar a sessão?");
+  if (!confirmed) return;
+
   const { error } = await supabaseClient.auth.signOut();
 
   if (error) {
@@ -1027,44 +964,64 @@ async function logout() {
   currentUser = null;
   currentConversationId = null;
   conversationHistory = [];
-
-  promptInput.disabled = true;
-  document.getElementById("sendButton").disabled = true;
-
-  document.getElementById("authScreen").style.display = "flex";
-  document.getElementById("authForm").reset();
-  showAuthMessage("");
-  closeMenu();
+  location.reload();
 }
 
-async function iniciarAplicacao() {
-  const { data, error } = await supabaseClient.auth.getSession();
+async function iniciarAplicacao(user) {
+  currentUser = user;
 
-  if (error) {
-    console.error(error);
-    showAuthMessage("Não foi possível verificar a sessão.", true);
-    return;
-  }
+  document.getElementById("authScreen").style.display = "none";
 
-  if (data.session?.user) {
-    await startApp(data.session.user);
-  } else {
-    document.getElementById("authScreen").style.display = "flex";
-    document.getElementById("connectionStatus").textContent = "● Sem sessão";
+  const displayName =
+    user.user_metadata?.display_name || "ENOCLEUS USER";
+
+  document.getElementById("sidebarUser").textContent = displayName;
+  document.getElementById("sidebarEmail").textContent = user.email || "";
+  document.getElementById("sidebarAvatar").textContent =
+    displayName.charAt(0).toUpperCase();
+  document.getElementById("topAvatar").textContent =
+    displayName.charAt(0).toUpperCase();
+
+  promptInput.disabled = false;
+  document.getElementById("sendButton").disabled = false;
+
+  document.getElementById("connectionStatus").textContent =
+    "● Supabase ligado";
+
+  await criarPerfil();
+
+  try {
+    await carregarConversas();
+  } catch (error) {
+    console.error("Erro ao carregar conversas:", error);
   }
 }
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
-  if (event === "SIGNED_OUT") {
+  if (session?.user) {
+    iniciarAplicacao(session.user);
+  } else {
     currentUser = null;
     document.getElementById("authScreen").style.display = "flex";
+    promptInput.disabled = true;
+    document.getElementById("sendButton").disabled = true;
   }
 });
 
-iniciarAplicacao();
+async function startApp() {
+  const { data, error } = await supabaseClient.auth.getSession();
 
-console.log("ENOCLEUS AI CLOUD iniciado.");
+  if (error) {
+    console.error("Erro ao verificar sessão:", error);
+    return;
+  }
+
+  if (data.session?.user) {
+    await iniciarAplicacao(data.session.user);
+  }
+}
+
+startApp();
 </script>
-
 </body>
 </html>
