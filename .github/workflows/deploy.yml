@@ -8,10 +8,12 @@ on:
     paths:
       - "supabase/functions/enocleus-ai/**"
       - ".github/workflows/deploy.yml"
+
   workflow_dispatch:
 
 jobs:
   deploy:
+    name: Publicar ENOCLEUS AI
     runs-on: ubuntu-latest
 
     env:
@@ -29,7 +31,7 @@ jobs:
       - name: Verificar token
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
-            echo "::error::O GitHub não recebeu o SUPABASE_ACCESS_TOKEN."
+            echo "::error::SUPABASE_ACCESS_TOKEN não foi recebido."
             exit 1
           fi
           echo "Token recebido com sucesso."
@@ -38,4 +40,5 @@ jobs:
         run: |
           supabase functions deploy enocleus-ai \
             --project-ref lxixbnpwyvmqzkdbnskk \
-            --no-verify-jwt
+            --no-verify-jwt \
+            --yes
